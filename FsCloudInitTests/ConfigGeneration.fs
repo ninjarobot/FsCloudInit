@@ -236,6 +236,22 @@ let tests =
 
               Expect.equal perms764 expected "Parsing permissions returned incorrect value."
           }
+          test "File permission parsing accepts leading-zero octal and rejects invalid input" {
+              // Leading-zero octal is the natural way to write permissions (cloud-init's
+              // own docs use '0644'); both forms must parse identically.
+              Expect.equal (FilePermissions.Parse "0644").Value "0644" "0644 should parse to 0644"
+              Expect.equal (FilePermissions.Parse "00644").Value "0644" "00644 should parse to 0644"
+              Expect.equal (FilePermissions.Parse "0000").Value "0000" "0000 should parse to 0000"
+
+              // Digits outside the octal range, over-long values, signs and non-numeric
+              // input must be rejected rather than silently mis-parsed. The old
+              // implementation accepted "0088"/"0099"/"018" and emitted invalid masks.
+              for invalid in [ "800"; "999"; "0088"; "0099"; "018"; "008"; "0008"; "08"; "09"; "07777"; "10644"; "abc"; ""; "-1"; "0o644"; "64 4" ] do
+                  Expect.throws
+                      (fun () ->
+                          FilePermissions.Parse invalid |> ignore)
+                      (sprintf "Parse \"%s\" should have been rejected" invalid)
+          }
           test "Embed readonly file" {
               let content = "hello world"
 
