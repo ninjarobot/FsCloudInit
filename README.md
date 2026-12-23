@@ -347,7 +347,9 @@ cloudConfig {
             gecos "My Account"
             ssh_import_github_id "mygithubusername"
             groups [ "sudo" ]
-            sudo Sudo.AllPermsNoPasswd
+            // Scope sudo to the minimum needed rather than granting
+            // Sudo.AllPermsNoPasswd (unrestricted passwordless root).
+            sudo "ALL=(ALL) NOPASSWD:/usr/bin/systemctl restart myapp"
         }
     ]
 }

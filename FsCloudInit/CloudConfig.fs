@@ -47,16 +47,29 @@ type FilePermissions =
     member this.Value = $"0{int this.User}{int this.Group}{int this.Others}"
 
     static member Parse(s: string) =
-        match UInt32.TryParse s with
-        | true, num when num > 777u -> invalidArg "string" "Invalid values for permission flags."
-        | true, num ->
-            { User = enum<PosixFilePerm> (int (((num % 1000u) - (num % 100u)) / 100u))
-              Group = enum<PosixFilePerm> (int (((num % 100u) - (num % 10u)) / 10u))
-              Others = enum<PosixFilePerm> (int (((num % 10u) - (num % 1u)) / 1u)) }
-        | false, _ -> invalidArg "string" "Malformed permission flags."
+        // Accept octal permission strings with any number of leading zeros ("644",
+        // "0644", "00644"). The old implementation parsed the input as a decimal
+        // UInt32 and then decomposed its digits, which silently accepted inputs
+        // containing 8s and 9s whenever the decimal value happened to be <= 777
+        // (e.g. "0088" produced the invalid mask "0088"). Validate the digits
+        // directly instead.
+        if System.Text.RegularExpressions.Regex.IsMatch(s, "^0*[0-7]{1,3}$") then
+            let digits =
+                match s.TrimStart([| '0' |]) with
+                | "" -> "000"
+                | d -> d.PadLeft(3, '0')
+
+            { User = enum<PosixFilePerm> (int digits.[0] - 48)
+              Group = enum<PosixFilePerm> (int digits.[1] - 48)
+              Others = enum<PosixFilePerm> (int digits.[2] - 48) }
+        else
+            invalidArg "s" "Malformed permission flags."
 
 module Sudo =
-    /// Defines sudo options as "ALL=(ALL) NOPASSWD:ALL"
+    /// Defines sudo options as "ALL=(ALL) NOPASSWD:ALL".
+    /// WARNING: this grants the user unrestricted passwordless root. Prefer scoping to
+    /// specific commands (e.g. "ALL=(ALL) NOPASSWD:/usr/bin/systemctl restart myapp")
+    /// or using a sudoers drop-in with the narrowest rules that work.
     let AllPermsNoPasswd = "ALL=(ALL) NOPASSWD:ALL"
 
 module internal Serialization =
