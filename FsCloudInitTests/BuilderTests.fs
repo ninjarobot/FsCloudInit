@@ -281,4 +281,25 @@ let tests =
               }
               |> Writer.write
               |> matchExpectedAt "snap-with-assertions.yaml"
+          }
+          test "Regression: user booleans defaulting to true are serialized, not dropped" {
+              // Serialization.defaultIfTrue previously had inverted branches, which
+              // turned every true into false; OmitDefaults then dropped the field
+              // entirely. User.LockPasswd and User.CreateGroups default to true.
+              let yaml =
+                  cloudConfig {
+                      users [
+                          user {
+                              name "itme"
+                          }
+                      ]
+                  }
+                  |> Writer.write
+
+              Expect.stringContains yaml "lock_passwd: true" "lock_passwd: true was missing from generated config"
+              Expect.stringContains yaml "create_groups: true" "create_groups: true was missing from generated config"
+          }
+          test "Regression: PowerOff mode is a valid cloud-init value" {
+              // The literal was previously "powerooff", which cloud-init rejects.
+              Expect.equal PowerState.Mode.PowerOff "poweroff" "PowerState.Mode.PowerOff is not a valid cloud-init power state"
           } ]
