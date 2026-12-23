@@ -308,7 +308,7 @@ cloudConfig {
 cloudConfig {
     attach_ubuntu_pro (
         ubuntuPro {
-            token "d6cec6a05314b7c63f251e2c0e238830"
+            token "dummy-token-not-a-real-ubuntu-pro-token"
         }
     )
 }
@@ -320,7 +320,7 @@ cloudConfig {
  cloudConfig {
      attach_ubuntu_pro (
          ubuntuPro {
-             token "d6cec6a05314b7c63f251e2c0e238830"
+             token "dummy-token-not-a-real-ubuntu-pro-token"
              enable [
                  UbuntuPro.Services.FipsPreview
                  UbuntuPro.Services.EsmApps

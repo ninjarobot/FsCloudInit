@@ -63,7 +63,10 @@ module internal Serialization =
     let serializableSeq sequence =
         if isNull sequence || Seq.isEmpty sequence then null else ResizeArray sequence
 
-    let defaultIfTrue b = if b then Unchecked.defaultof<_> else b
+    let defaultIfTrue b = if b then b else Unchecked.defaultof<_>
+    (* defaultIfTrue: keeps `true` values, replaces `false` with the type default so
+       OmitDefaults can drop them. Previously the branches were inverted, which turned
+       every `true` into `false` — e.g. User.LockPasswd / User.CreateGroups. *)
 
 type WriteFile =
     { Encoding: string
@@ -200,7 +203,7 @@ module PowerState =
 
     module Mode =
         [<Literal>]
-        let PowerOff = "powerooff"
+        let PowerOff = "poweroff"
         [<Literal>]
         let Reboot = "reboot"
         [<Literal>]

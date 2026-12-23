@@ -5,6 +5,8 @@ users:
   gecos: My Account
   groups:
   - sudo
+  lock_passwd: true
+  create_groups: true
   ssh_import_id:
   - gh:mygithubusername
   sudo: ALL=(ALL) NOPASSWD:ALL
